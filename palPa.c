@@ -43,11 +43,19 @@
 *       separately the effects of atmospheric refraction and telescope
 *       mount errors.
 *     - At the pole a zero result is returned.
+*     - The cosine rule term is evaluated as sin(phi-dec) plus a
+*       multiple of sin^2(ha/2), which is identical algebraically but
+*       is exactly zero at the zenith for any rounding of the trigonometric
+*       functions, so a zenith position is detected however the compiler
+*       contracts the arithmetic.
 
 *  History:
 *     2012-03-02 (TIMJ):
 *        Initial version
 *        Adapted with permission from the Fortran SLALIB library.
+*     2026-12-19 (TIMJ):
+*        Evaluate the cosine term so that it is exactly zero at the
+*        zenith.
 *     {enter_further_changes_here}
 
 *  Copyright:
@@ -81,11 +89,15 @@
 #include <math.h>
 
 double palPa( double ha, double dec, double phi ) {
-  double cp, sqsz, cqsz;
+  double cp, sqsz, cqsz, shh;
 
   cp = cos(phi);
   sqsz = cp * sin(ha);
-  cqsz = sin(phi) * cos(dec) - cp * sin(dec) * cos(ha);
+
+  /* sin(phi)cos(dec) - cos(phi)sin(dec)cos(ha), using
+     cos(ha) = 1 - 2 sin^2(ha/2). */
+  shh = sin( 0.5 * ha );
+  cqsz = sin( phi - dec ) + 2.0 * cp * sin(dec) * shh * shh;
   if (sqsz == 0.0 && cqsz == 0.0) cqsz = 1.0;
   return atan2( sqsz, cqsz );
 }
